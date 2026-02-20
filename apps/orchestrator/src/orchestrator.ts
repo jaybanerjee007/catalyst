@@ -1,13 +1,10 @@
-import type { z } from 'zod'
 import {
   Actions,
   type Action,
   type DataChannelDefinition,
   type InternalRoute,
   type PeerInfo,
-  type PeerRecord,
   type RouteTable,
-  type UpdateMessageSchema,
 } from '@catalyst/routing'
 export type { PeerInfo, InternalRoute }
 import { getLogger } from '@catalyst/telemetry'
@@ -21,15 +18,7 @@ import {
   RpcTarget,
 } from 'capnweb'
 import { PeerTransport } from './peer-transport.js'
-import type {
-  PublicApi,
-  NetworkClient,
-  DataChannel,
-  IBGPClient,
-  UpdateMessage,
-  EnvoyApi,
-  GatewayApi,
-} from './api-types.js'
+import type { PublicApi, UpdateMessage } from './api-types.js'
 import { ActionQueue, type DispatchResult } from './action-queue.js'
 import { RoutingInformationBase, type CommitResult } from './rib.js'
 
@@ -82,16 +71,16 @@ interface AuthServicePermissionsHandlers {
   }): Promise<
     | { success: true; allowed: boolean }
     | {
-      success: false
-      errorType:
-      | 'token_expired'
-      | 'token_malformed'
-      | 'token_revoked'
-      | 'permission_denied'
-      | 'system_error'
-      reason?: string
-      reasons?: string[]
-    }
+        success: false
+        errorType:
+          | 'token_expired'
+          | 'token_malformed'
+          | 'token_revoked'
+          | 'permission_denied'
+          | 'system_error'
+        reason?: string
+        reasons?: string[]
+      }
   >
 }
 
@@ -410,6 +399,11 @@ export class CatalystNodeBus extends RpcTarget {
               this.dispatch({
                 action: Actions.InternalProtocolUpdate,
                 data: { peerInfo: peer, update },
+              }),
+            keepalive: (peer: PeerInfo) =>
+              this.dispatch({
+                action: Actions.InternalProtocolKeepalive,
+                data: { peerInfo: peer },
               }),
           },
         }
