@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { Actions, type PeerInfo } from '@catalyst/routing'
 import { CatalystNodeBus, ConnectionPool, type PublicApi } from '../src/orchestrator.js'
+import type { OrchestratorConfig } from '../src/types.js'
 import type { RpcStub } from 'capnweb'
 
-const MOCK_NODE: PeerInfo = {
+const MOCK_NODE: OrchestratorConfig['node'] = {
   name: 'node-a.somebiz.local.io',
   endpoint: 'http://node-a:3000',
   domains: ['somebiz.local.io'],
@@ -49,13 +50,21 @@ class MockConnectionPool extends ConnectionPool {
     }
     return this.mockStubs.get(endpoint) as unknown as RpcStub<PublicApi>
   }
+
+  getEnvoy(endpoint: string) {
+    return this.get(endpoint) as unknown as ReturnType<ConnectionPool['getEnvoy']>
+  }
+
+  getGateway(endpoint: string) {
+    return this.get(endpoint) as unknown as ReturnType<ConnectionPool['getGateway']>
+  }
 }
 
 function createBusWithEnvoy(pool: MockConnectionPool) {
   return new CatalystNodeBus({
     config: {
       node: MOCK_NODE,
-      ibgp: { secret: 'secret' },
+
       envoyConfig: {
         endpoint: ENVOY_ENDPOINT,
         portRange: [[10000, 10100]],
@@ -227,7 +236,6 @@ describe('CatalystNodeBus > Envoy Integration', () => {
     const plainBus = new CatalystNodeBus({
       config: {
         node: MOCK_NODE,
-        ibgp: { secret: 'secret' },
       },
       connectionPool: { pool: plainPool },
     })
@@ -247,7 +255,7 @@ describe('CatalystNodeBus > Envoy Integration', () => {
     const tinyBus = new CatalystNodeBus({
       config: {
         node: MOCK_NODE,
-        ibgp: { secret: 'secret' },
+
         envoyConfig: {
           endpoint: ENVOY_ENDPOINT,
           portRange: [10000],
@@ -387,7 +395,7 @@ describe('CatalystNodeBus > Envoy Integration', () => {
     const plainBus = new CatalystNodeBus({
       config: {
         node: MOCK_NODE,
-        ibgp: { secret: 'secret' },
+
         // no envoyConfig
       },
       connectionPool: { pool: plainPool },
@@ -572,7 +580,7 @@ describe('CatalystNodeBus > Envoy Integration', () => {
           ...MOCK_NODE,
           envoyAddress: 'envoy-proxy-a',
         },
-        ibgp: { secret: 'secret' },
+
         envoyConfig: {
           endpoint: ENVOY_ENDPOINT,
           portRange: [[10000, 10100]],
